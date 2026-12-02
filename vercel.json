@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "python3 tools/gen_data.py && rm -rf dist && mkdir -p dist && cp -r site/. dist/ && mkdir -p dist/data && cp data/test.csv dist/data/",
+  "outputDirectory": "dist",
+  "cleanUrls": true
+}

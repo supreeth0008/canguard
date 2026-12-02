@@ -1,0 +1,15 @@
+# compiled detector
+/canguard
+*.o
+
+# vercel build output
+/dist
+
+# generated dataset
+/data/*.csv
+
+# python
+__pycache__/
+*.pyc
+
+.DS_Store
