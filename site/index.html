@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CANGuard — edge-AI fault detection for CAN telemetry</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d131b'/%3E%3Cpath d='M8 17l5 5 11-11' stroke='%2337d39b' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+<meta name="description" content="A 57-parameter neural network that detects physically implausible automotive CAN frames. Inference in dependency-free C99; this page runs the same weights in your browser." />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>CAN<span>Guard</span></h1>
+    <p class="tagline">
+      A fault detector for automotive CAN telemetry. Five signals in, one probability out.
+      A 57-parameter network, trained offline in Python, running with no ML runtime —
+      and on this page, the same weights running in JavaScript.
+    </p>
+    <div class="badges">
+      <span class="badge"><b>57</b> parameters</span>
+      <span class="badge"><b>5 → 8 → 1</b> tanh / sigmoid</span>
+      <span class="badge"><b>C99</b> inference, <b>libm</b> only</span>
+      <span class="badge"><b>98.67%</b> on 750 held-out frames</span>
+      <span class="badge">zero runtime dependencies</span>
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- ============ live inference ============ -->
+    <section class="card">
+      <h2>Live inference</h2>
+      <p class="lead">Move a signal and watch the probability. The faults below are each plausible on their own signal — the model has to notice how the signals disagree.</p>
+
+      <div id="sliders"></div>
+
+      <div class="presets" id="presets"></div>
+
+      <div class="verdict">
+        <div class="verdict-row">
+          <div class="prob"><span id="pval">0.00</span><small>P(fault)</small></div>
+          <div class="pill ok" id="verdict">pass</div>
+        </div>
+        <div class="meter">
+          <i id="meterFill"></i>
+          <span class="meter-mark"></span>
+        </div>
+        <div class="caption"><span>0.00</span><span>threshold 0.50</span><span>1.00</span></div>
+        <div class="zscores" id="zscores"></div>
+        <div class="caption" style="margin-top:8px"><span>z-score of each signal, where 0 is the fleet average</span></div>
+      </div>
+    </section>
+
+    <!-- ============ evaluation ============ -->
+    <section class="card">
+      <h2>Held-out evaluation</h2>
+      <p class="lead">The 750 frames in <span style="font-family:var(--mono);font-size:12.5px">data/test.csv</span> — the same file the C engine reads — fetched and scored in your browser. Training never touched this file.</p>
+
+      <button class="run" id="runBtn">Run all 750 frames</button>
+
+      <div class="metrics">
+        <div class="metric"><b id="mAcc">—</b><span>accuracy</span></div>
+        <div class="metric"><b id="mPrec">—</b><span>precision</span></div>
+        <div class="metric"><b id="mRec">—</b><span>recall</span></div>
+        <div class="metric"><b id="mF1">—</b><span>F1</span></div>
+      </div>
+
+      <table class="cm">
+        <thead>
+          <tr><th></th><th>actual fault</th><th>actual normal</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>flagged</th>
+            <td class="hit" id="cTP">—</td>
+            <td class="miss" id="cFP">—</td>
+          </tr>
+          <tr>
+            <th>passed</th>
+            <td class="miss" id="cFN">—</td>
+            <td class="hit" id="cTN">—</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="slider" style="margin-top:18px">
+        <div class="top">
+          <label for="thr">Decision threshold</label>
+          <span class="val"><span id="thrVal">0.50</span></span>
+        </div>
+        <input type="range" id="thr" min="0.01" max="0.99" step="0.01" value="0.5" />
+      </div>
+
+      <div class="spread">
+        <div class="bar" id="spreadBar"></div>
+        <div id="spreadText">—</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ how it works ============ -->
+  <section class="card how">
+    <h2>How it works</h2>
+    <div class="pipe">
+      <div class="step"><b>Parse</b><span>strtok + strtod</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Normalise</b><span>x' = (x − μ) / σ</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Hidden layer</b><span>8 × tanh(W₁x + b₁)</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Output</b><span>σ(W₂h + b₂)</span></div>
+      <div class="arrow">→</div>
+      <div class="step"><b>Threshold</b><span>P(fault) ≥ 0.5</span></div>
+    </div>
+    <p class="note">
+      Mean and standard deviation come from the training set and are compiled into the C header, so inference never needs training data.
+      The weights on this page are read straight out of <span style="font-family:var(--mono)">src/model.h</span> — nothing was retyped by hand.
+    </p>
+  </section>
+
+  <footer>
+    <p>
+      <a href="https://github.com/supreeth0008/canguard">Source on GitHub</a> ·
+      <a href="https://github.com/supreeth0008/canguard/blob/main/src/canguard.c">src/canguard.c</a> ·
+      <a href="https://github.com/supreeth0008/canguard/blob/main/src/model.h">src/model.h</a> ·
+      <a href="https://github.com/supreeth0008/canguard/blob/main/README.md">README</a>
+    </p>
+    <p>
+      The shipped detector is C99: <span style="font-family:var(--mono)">./canguard data/test.csv</span> prints the same
+      confusion matrix shown above. This page is a transliteration of that forward pass, not a different model.
+    </p>
+    <p>Data is synthetic and the faults are injected, so these numbers are an honest measurement on synthetic data — not a claim about a real fleet.</p>
+  </footer>
+</div>
+
+<script src="model.js"></script>
+<script src="detector.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
