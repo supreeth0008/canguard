@@ -28,11 +28,7 @@ train:
 demo: train $(BIN)
 	./$(BIN) data/test.csv
 
-# Run the five-stage rebuild harness against your own attempts.
-practice:
-	./rebuild/check.sh starter
-
 clean:
 	rm -f $(BIN)
 
-.PHONY: all train demo practice clean
+.PHONY: all train demo clean
